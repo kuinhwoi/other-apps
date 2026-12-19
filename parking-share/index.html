@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>주차 어디</title>
+  <meta name="description" content="우리 차 주차 위치를 부부가 함께 보는 앱">
+  <meta name="theme-color" content="#1E63E9">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="주차 어디">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <h1 class="brand"><img src="icons/icon-192.png" alt="" width="28" height="28"> 주차 어디</h1>
+    <button id="btn-settings" class="icon-btn" aria-label="설정" hidden>⚙️</button>
+  </header>
+
+  <main id="view" aria-live="polite"></main>
+
+  <!-- 주차했어요 -->
+  <dialog id="park" class="sheet" aria-labelledby="park-title">
+    <form method="dialog" id="park-form" novalidate>
+      <div class="sheet-grip" aria-hidden="true"></div>
+      <h2 id="park-title" class="sheet-title" tabindex="-1" autofocus></h2>
+
+      <div id="fav-row" class="chips" aria-label="즐겨찾기"></div>
+
+      <fieldset class="field">
+        <legend>동</legend>
+        <div id="dong-chips" class="chips"></div>
+        <input id="in-dong" type="text" inputmode="numeric" autocomplete="off" placeholder="직접 입력 (예: 103)" enterkeyhint="next">
+      </fieldset>
+
+      <fieldset class="field">
+        <legend>층</legend>
+        <div class="seg" id="floor-seg" role="group" aria-label="층"></div>
+      </fieldset>
+
+      <label class="field">
+        <span class="legend">기둥 · 구역</span>
+        <input id="in-pillar" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" placeholder="예: B-17" enterkeyhint="done">
+      </label>
+
+      <div class="field">
+        <span class="legend">사진</span>
+        <div class="photo-row">
+          <label class="btn secondary photo-btn">
+            📷 <span id="photo-label">사진 찍기</span>
+            <input id="in-photo" type="file" accept="image/*" capture="environment" hidden>
+          </label>
+          <img id="photo-preview" class="photo-preview" alt="주차 사진 미리보기" hidden>
+          <button type="button" id="photo-remove" class="link-btn" hidden>사진 빼기</button>
+        </div>
+      </div>
+
+      <label class="field">
+        <span class="legend">메모</span>
+        <input id="in-memo" type="text" autocomplete="off" placeholder="선택 (예: 엘리베이터 옆)" maxlength="60" enterkeyhint="done">
+      </label>
+
+      <p id="geo-status" class="geo-status"></p>
+      <button type="button" id="btn-fav-add" class="link-btn">☆ 이 위치를 즐겨찾기에 추가</button>
+
+      <div class="sheet-actions">
+        <button type="button" id="park-cancel" class="btn secondary">취소</button>
+        <button type="submit" id="park-save" class="btn primary">저장</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 설정 -->
+  <dialog id="settings" class="sheet full" aria-labelledby="settings-title">
+    <div class="sheet-head">
+      <h2 id="settings-title" class="sheet-title">설정</h2>
+      <button type="button" id="settings-close" class="btn secondary small">닫기</button>
+    </div>
+    <div id="settings-body"></div>
+  </dialog>
+
+  <!-- 글자 입력 -->
+  <dialog id="ask" class="sheet" aria-labelledby="ask-title">
+    <form method="dialog" id="ask-form">
+      <h2 id="ask-title" class="sheet-title"></h2>
+      <input id="ask-input" type="text" autocomplete="off" maxlength="20">
+      <div class="sheet-actions">
+        <button type="button" id="ask-cancel" class="btn secondary">취소</button>
+        <button type="submit" class="btn primary">확인</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 사진 크게 보기 -->
+  <dialog id="viewer" class="viewer" aria-label="주차 사진">
+    <img id="viewer-img" alt="주차 사진">
+  </dialog>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+</body>
+</html>

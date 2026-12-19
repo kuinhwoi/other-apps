@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   FLOORS, formatLocation, relativeTime, rememberDong, latestOf,
-  newHouseholdCode, readHousehold,
+  newHouseholdCode, readHousehold, subjectJosa, normalizeDong,
 } from '../js/model.js';
 
 test('FLOORS are exactly 지상 and 지하 1층', () => {
@@ -53,4 +53,18 @@ test('readHousehold prefers hash', () => {
   assert.equal(readHousehold('#h=short', null), null);
   assert.equal(readHousehold('#h=short', B), B);
   assert.equal(readHousehold('', 'bad'), null);
+});
+
+test('subjectJosa picks 이/가 by final consonant', () => {
+  assert.equal(subjectJosa('남편'), '남편이');
+  assert.equal(subjectJosa('아내'), '아내가');
+  assert.equal(subjectJosa('Tom'), 'Tom이');
+  assert.equal(subjectJosa(''), '누군가');
+});
+
+test('normalizeDong adds 동 to bare numbers', () => {
+  assert.equal(normalizeDong('103'), '103동');
+  assert.equal(normalizeDong(' 103동 '), '103동');
+  assert.equal(normalizeDong('상가'), '상가');
+  assert.equal(normalizeDong(''), '');
 });

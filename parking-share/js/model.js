@@ -43,10 +43,14 @@ export function relativeTime(ts, now = Date.now()) {
 }
 
 /** Remember a 동 for quick buttons: "103" → "103동", most recent first, max 6. */
+export function normalizeDong(dong) {
+  const v = clean(dong);
+  return /^\d+$/.test(v) ? `${v}동` : v;
+}
+
 export function rememberDong(list, dong) {
-  let v = clean(dong);
+  const v = normalizeDong(dong);
   if (!v) return list;
-  if (/^\d+$/.test(v)) v += '동';
   return [v, ...list.filter((x) => x !== v)].slice(0, 6);
 }
 
@@ -70,4 +74,13 @@ export function readHousehold(hash, stored) {
   const m = /(?:^#|&)h=([^&]+)/.exec(hash || '');
   if (m && isHouseholdCode(m[1])) return m[1];
   return isHouseholdCode(stored) ? stored : null;
+}
+
+/** "남편" → "남편이", "아내" → "아내가" (non-Hangul endings get 이). */
+export function subjectJosa(name) {
+  const n = clean(name);
+  if (!n) return '누군가';
+  const c = n.charCodeAt(n.length - 1);
+  const hangul = c >= 0xac00 && c <= 0xd7a3;
+  return n + (hangul && (c - 0xac00) % 28 === 0 ? '가' : '이');
 }
