@@ -2,6 +2,7 @@
 // Used until the user pastes a Firebase config into js/config.js.
 
 import { latestOf } from './model.js';
+import { normalizeIcon } from './car-icon.js';
 
 const MAX_ENTRIES = 5;
 const uid = () => globalThis.crypto.randomUUID().replace(/-/g, '').slice(0, 20);
@@ -28,6 +29,7 @@ export function createDemoStore(household, {
     cars: data.cars.map((c) => ({
       id: c.id,
       name: c.name,
+      icon: normalizeIcon(c.icon),
       latest: latestOf(data.entries[c.id] || []),
       pending: false,
     })),
@@ -53,15 +55,19 @@ export function createDemoStore(household, {
       cb(state());
       return () => listeners.delete(cb);
     },
-    async addCar(name) {
+    async addCar(name, icon) {
       const id = uid();
-      data.cars.push({ id, name, createdAt: Date.now() });
+      data.cars.push({ id, name, icon: normalizeIcon(icon), createdAt: Date.now() });
       commit();
       return id;
     },
     async renameCar(carId, name) {
       const car = data.cars.find((c) => c.id === carId);
       if (car) { car.name = name; commit(); }
+    },
+    async setCarIcon(carId, icon) {
+      const car = data.cars.find((c) => c.id === carId);
+      if (car) { car.icon = normalizeIcon(icon); commit(); }
     },
     async removeCar(carId) {
       data.cars = data.cars.filter((c) => c.id !== carId);

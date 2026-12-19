@@ -5,6 +5,7 @@ import {
 import { compressPhoto } from './image.js';
 import { getPosition } from './geo.js';
 import { createStore } from './store.js';
+import { CAR_SHAPES, CAR_COLORS, DEFAULT_ICON, normalizeIcon, carSvg } from './car-icon.js';
 
 const $ = (s) => document.querySelector(s);
 const view = $('#view');
@@ -39,7 +40,7 @@ function askText(title, initial = '', placeholder = '') {
     const done = (v) => { cleanup(); dlg.close(); resolve(v); };
     const onSubmit = (e) => { e.preventDefault(); const v = input.value.trim(); done(v || null); };
     const onCancel = () => done(null);
-    const onClose = () => { cleanup(); resolve(null); };
+    const onClose = () => { if (dlg.open) return; /* stale close event from an earlier close */ cleanup(); resolve(null); };
     function cleanup() {
       $('#ask-form').removeEventListener('submit', onSubmit);
       $('#ask-cancel').removeEventListener('click', onCancel);
@@ -164,7 +165,7 @@ function renderHome() {
     parts.push(`
       <article class="card">
         <div class="card-head">
-          <h2>🚗 ${esc(car.name)}</h2>
+          <h2><span class="car-ico">${carSvg(car.icon, 48)}</span>${esc(car.name)}</h2>
           ${car.pending ? '<span class="badge">전송 대기 중</span>' : ''}
         </div>
         <div class="loc-row">
@@ -192,8 +193,61 @@ view.addEventListener('click', (ev) => {
 });
 
 async function addCar() {
-  const name = await askText('차 이름', '', '예: 아반떼');
-  if (name) await store.addCar(name);
+  const r = await editCar(null);
+  if (r) await store.addCar(r.name, r.icon);
+}
+
+// ---------- car add / edit sheet ----------
+const carSheet = { icon: { ...DEFAULT_ICON } };
+
+$('#car-shapes').innerHTML = CAR_SHAPES.map((sh) =>
+  `<button type="button" data-shape="${sh.id}" aria-pressed="false">${carSvg({ shape: sh.id, color: 'gray' }, 52)}<span>${sh.label}</span></button>`).join('');
+$('#car-colors').innerHTML = CAR_COLORS.map((c) =>
+  `<button type="button" data-color="${c.id}" aria-pressed="false"><span class="swatch" style="background:${c.hex}"></span>${c.label}</button>`).join('');
+
+function paintCarSheet() {
+  const { shape, color } = carSheet.icon;
+  $('#car-preview').innerHTML = carSvg(carSheet.icon, 120);
+  for (const b of $('#car-shapes').children) b.setAttribute('aria-pressed', String(b.dataset.shape === shape));
+  for (const b of $('#car-colors').children) b.setAttribute('aria-pressed', String(b.dataset.color === color));
+}
+$('#car-shapes').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-shape]');
+  if (b) { carSheet.icon.shape = b.dataset.shape; paintCarSheet(); }
+});
+$('#car-colors').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-color]');
+  if (b) { carSheet.icon.color = b.dataset.color; paintCarSheet(); }
+});
+
+/** Opens the car sheet. Resolves {name, icon} on save, null on cancel. */
+function editCar(car) {
+  const dlg = $('#car');
+  const input = $('#car-name');
+  carSheet.icon = normalizeIcon(car?.icon);
+  $('#car-title').textContent = car ? '차 바꾸기' : '차 추가';
+  input.value = car?.name || '';
+  paintCarSheet();
+  return new Promise((resolve) => {
+    const done = (v) => { cleanup(); dlg.close(); resolve(v); };
+    const onSubmit = (e) => {
+      e.preventDefault();
+      const name = input.value.trim();
+      if (!name) { toast('차 이름을 적어 주세요'); input.focus(); return; }
+      done({ name, icon: { ...carSheet.icon } });
+    };
+    const onCancel = () => done(null);
+    const onClose = () => { if (dlg.open) return; /* stale close event from an earlier close */ cleanup(); resolve(null); };
+    function cleanup() {
+      $('#car-form').removeEventListener('submit', onSubmit);
+      $('#car-cancel').removeEventListener('click', onCancel);
+      dlg.removeEventListener('close', onClose);
+    }
+    $('#car-form').addEventListener('submit', onSubmit);
+    $('#car-cancel').addEventListener('click', onCancel);
+    dlg.addEventListener('close', onClose);
+    dlg.showModal();
+  });
 }
 
 function openViewer(src) {
@@ -236,7 +290,7 @@ function openPark(car) {
   park.car = car;
   park.geo = undefined;
   park.photoBusy = null;
-  $('#park-title').textContent = `🚗 ${car.name} 주차 위치`;
+  $('#park-title').innerHTML = `<span class="car-ico">${carSvg(car.icon, 44)}</span> ${esc(car.name)} 주차 위치`;
   $('#park-form').reset();
   setPhoto(null);
   setFloor('');
@@ -368,8 +422,8 @@ function renderSettings() {
     <section class="set-section">
       <h3>차</h3>
       ${s.cars.map((c) => `
-        <div class="row"><span class="grow">🚗 ${esc(c.name)}</span>
-          <button class="btn secondary small" data-set="rename" data-id="${esc(c.id)}">이름</button>
+        <div class="row"><span class="grow"><span class="car-ico">${carSvg(c.icon, 40)}</span> ${esc(c.name)}</span>
+          <button class="btn secondary small" data-set="edit" data-id="${esc(c.id)}">바꾸기</button>
           <button class="btn secondary small danger" data-set="remove" data-id="${esc(c.id)}">삭제</button>
         </div>`).join('')}
       <button class="btn secondary block" data-set="add-car" style="margin-top:10px">+ 차 추가</button>
@@ -407,10 +461,14 @@ $('#settings-body').addEventListener('click', async (e) => {
     if (v) { myName = v; LS.set('ps:name', v); renderSettings(); }
   } else if (act === 'add-car') {
     await addCar();
-  } else if (act === 'rename') {
+  } else if (act === 'edit') {
     const car = state.cars.find((c) => c.id === b.dataset.id);
-    const v = car && await askText('차 이름', car.name);
-    if (v) await store.renameCar(car.id, v);
+    const r = car && await editCar(car);
+    if (r) {
+      if (r.name !== car.name) await store.renameCar(car.id, r.name);
+      const old = normalizeIcon(car.icon);
+      if (r.icon.shape !== old.shape || r.icon.color !== old.color) await store.setCarIcon(car.id, r.icon);
+    }
   } else if (act === 'remove') {
     const car = state.cars.find((c) => c.id === b.dataset.id);
     if (car && confirm(`"${car.name}" 차와 주차 기록을 모두 지울까요? 되돌릴 수 없어요.`)) await store.removeCar(car.id);

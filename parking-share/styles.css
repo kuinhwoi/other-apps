@@ -171,3 +171,25 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
   background: #111827; color: #fff; padding: 12px 18px; border-radius: 14px; font-weight: 600;
   max-width: calc(100vw - 32px); z-index: 10; box-shadow: 0 6px 20px rgb(0 0 0 / .25);
 }
+
+/* Car icons */
+.car-ico { display: inline-flex; vertical-align: middle; }
+.car-ico svg { display: block; }
+.card h2 { display: flex; align-items: center; gap: 10px; }
+.sheet-title .car-ico { margin-right: 6px; }
+.car-preview { display: flex; justify-content: center; padding: 4px 0 10px; }
+.shape-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.shape-grid button {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  min-height: 72px; padding: 6px 2px; border-radius: 14px; border: 2px solid var(--line);
+  background: var(--card); font-weight: 700; font-size: 15px; cursor: pointer;
+}
+.shape-grid button[aria-pressed="true"] { border-color: var(--blue); background: var(--chip); }
+.color-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.color-grid button {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  min-height: 64px; padding: 6px 2px; border-radius: 14px; border: 2px solid transparent;
+  background: none; font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.color-grid .swatch { width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid #8a9099; }
+.color-grid button[aria-pressed="true"] { border-color: var(--blue); background: var(--chip); }

@@ -69,3 +69,14 @@ test('subscribers are notified on change', async () => {
   await store.addCar('A');
   assert.deepEqual(seen, [0, 1]);
 });
+
+test('cars carry an icon: default for old cars, saved on add, changeable later', async () => {
+  const storage = memoryStorage();
+  storage.setItem(`ps:${CODE}`, JSON.stringify({ cars: [{ id: 'old', name: '옛차', createdAt: 1 }], entries: {}, settings: {} }));
+  const store = createDemoStore(CODE, { storage, channel: null });
+  assert.deepEqual(lastState(store).cars[0].icon, { shape: 'sedan', color: 'white' });
+  const id = await store.addCar('쏘렌토', { shape: 'suv', color: 'black' });
+  assert.deepEqual(lastState(store).cars[1].icon, { shape: 'suv', color: 'black' });
+  await store.setCarIcon(id, { shape: 'suv', color: 'red' });
+  assert.deepEqual(lastState(store).cars[1].icon, { shape: 'suv', color: 'red' });
+});

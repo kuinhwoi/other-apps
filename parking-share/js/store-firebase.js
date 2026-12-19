@@ -3,6 +3,7 @@
 //       households/{code}/meta/settings
 
 import { retry } from './retry.js';
+import { normalizeIcon } from './car-icon.js';
 
 const SDK = 'https://www.gstatic.com/firebasejs/11.0.2';
 const MAX_ENTRIES = 5;
@@ -73,6 +74,7 @@ export async function createFirebaseStore(household, config) {
     cars: cars.map((c) => ({
       id: c.id,
       name: c.name,
+      icon: normalizeIcon(c.icon),
       latest: latest.get(c.id) ?? null,
       pending: pending.get(c.id) ?? false,
     })),
@@ -132,13 +134,16 @@ export async function createFirebaseStore(household, config) {
       cb(state());
       return () => listeners.delete(cb);
     },
-    async addCar(name) {
+    async addCar(name, icon) {
       const ref = doc(carsCol);
-      bg(setDoc(ref, { name, createdAt: Date.now() }));
+      bg(setDoc(ref, { name, icon: normalizeIcon(icon), createdAt: Date.now() }));
       return ref.id;
     },
     async renameCar(carId, name) {
       bg(setDoc(doc(carsCol, carId), { name }, { merge: true }));
+    },
+    async setCarIcon(carId, icon) {
+      bg(setDoc(doc(carsCol, carId), { icon: normalizeIcon(icon) }, { merge: true }));
     },
     async removeCar(carId) {
       bg((async () => {

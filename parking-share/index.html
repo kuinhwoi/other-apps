@@ -84,6 +84,31 @@
     <div id="settings-body"></div>
   </dialog>
 
+  <!-- 차 추가 · 편집 -->
+  <dialog id="car" class="sheet" aria-labelledby="car-title">
+    <form method="dialog" id="car-form" novalidate>
+      <div class="sheet-grip" aria-hidden="true"></div>
+      <h2 id="car-title" class="sheet-title" tabindex="-1" autofocus></h2>
+      <div class="car-preview" id="car-preview" aria-hidden="true"></div>
+      <label class="field">
+        <span class="legend">차 이름</span>
+        <input id="car-name" type="text" autocomplete="off" maxlength="20" placeholder="예: 아반떼, 모닝" enterkeyhint="done">
+      </label>
+      <fieldset class="field">
+        <legend>모양</legend>
+        <div class="shape-grid" id="car-shapes" role="group" aria-label="차 모양"></div>
+      </fieldset>
+      <fieldset class="field">
+        <legend>색</legend>
+        <div class="color-grid" id="car-colors" role="group" aria-label="차 색"></div>
+      </fieldset>
+      <div class="sheet-actions">
+        <button type="button" id="car-cancel" class="btn secondary">취소</button>
+        <button type="submit" class="btn primary">저장</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- 글자 입력 -->
   <dialog id="ask" class="sheet" aria-labelledby="ask-title">
     <form method="dialog" id="ask-form">
