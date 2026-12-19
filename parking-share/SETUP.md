@@ -61,7 +61,13 @@
 
 이 규칙은 "공유 링크 안의 24글자 비밀 코드를 아는 사람만 그 기록을 보고 쓸 수 있게" 막아 줘요.
 
-## 6. 인터넷에 올리기 (Netlify, 무료)
+## 6. 인터넷에 올리기
+
+> **지금은 GitHub Pages에 올라가 있어요:** <https://kuinhwoi.github.io/other-apps/parking-share/>
+> (저장소: <https://github.com/kuinhwoi/other-apps>). 앱을 고친 뒤 `other-apps` 폴더에서 `git push` 하면 1~2분 뒤 자동으로 반영돼요.
+> 아래 Netlify 방법은 다른 곳에 올리고 싶을 때만 쓰세요.
+
+### (선택) Netlify에 올리기
 
 1. `parking-share` 폴더에서 PowerShell을 열고 아래를 실행해요. 앱에 필요한 파일만 담긴 `dist` 폴더가 생겨요.
    ```powershell
