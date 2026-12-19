@@ -1,0 +1,56 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  FLOORS, formatLocation, relativeTime, rememberDong, latestOf,
+  newHouseholdCode, readHousehold,
+} from '../js/model.js';
+
+test('FLOORS are exactly 지상 and 지하 1층', () => {
+  assert.deepEqual(FLOORS, ['지상', '지하 1층']);
+});
+
+test('formatLocation joins 동 · 층 · 기둥', () => {
+  assert.equal(formatLocation({ dong: '103동', floor: '지하 1층', pillar: 'B-17' }), '103동 · 지하 1층 · B-17 기둥');
+  assert.equal(formatLocation({ floor: '지상' }), '지상');
+  assert.equal(formatLocation({}), '');
+  assert.equal(formatLocation({ dong: ' ', pillar: '  ' }), '');
+});
+
+test('relativeTime', () => {
+  const now = new Date(2026, 11, 19, 10, 0).getTime();
+  assert.equal(relativeTime(now - 30e3, now), '방금');
+  assert.equal(relativeTime(now - 5 * 60e3, now), '5분 전');
+  assert.equal(relativeTime(now - 3 * 3600e3, now), '3시간 전');
+  assert.equal(relativeTime(new Date(2026, 11, 18, 19, 12).getTime(), now), '어제 오후 7:12');
+  assert.equal(relativeTime(new Date(2026, 11, 3, 9, 5).getTime(), now), '12월 3일 오전 9:05');
+  assert.equal(relativeTime(new Date(2026, 11, 18, 0, 30).getTime(), now), '어제 오전 12:30');
+  assert.equal(relativeTime(now + 60e3, now), '방금'); // clock skew between phones
+});
+
+test('rememberDong normalizes, dedupes, most recent first, max 6', () => {
+  assert.deepEqual(rememberDong(['101동', '103동'], '103'), ['103동', '101동']);
+  assert.deepEqual(rememberDong([], ' 105동 '), ['105동']);
+  const l = ['1동', '2동', '3동', '4동', '5동', '6동'];
+  assert.equal(rememberDong(l, '7').length, 6);
+  assert.equal(rememberDong(l, '7')[0], '7동');
+  assert.equal(rememberDong(l, ''), l);
+});
+
+test('latestOf picks highest ts', () => {
+  assert.equal(latestOf([{ ts: 1 }, { ts: 3 }, { ts: 2 }]).ts, 3);
+  assert.equal(latestOf([]), null);
+});
+
+test('newHouseholdCode is 24 alphanumerics', () => {
+  assert.match(newHouseholdCode(), /^[A-Za-z0-9]{24}$/);
+  assert.notEqual(newHouseholdCode(), newHouseholdCode());
+});
+
+test('readHousehold prefers hash', () => {
+  const A = 'a'.repeat(24), B = 'B'.repeat(24);
+  assert.equal(readHousehold('#h=' + A, B), A);
+  assert.equal(readHousehold('', B), B);
+  assert.equal(readHousehold('#h=short', null), null);
+  assert.equal(readHousehold('#h=short', B), B);
+  assert.equal(readHousehold('', 'bad'), null);
+});
