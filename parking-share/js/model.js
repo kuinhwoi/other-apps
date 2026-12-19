@@ -7,8 +7,18 @@ const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789
 
 const clean = (s) => (typeof s === 'string' ? s.trim() : '');
 
-/** "103동 · 지하 1층 · B-17 기둥" — empty parts are left out. */
+export const CHARGE_LABEL = '⚡ 집 충전 자리';
+
+/**
+ * "103동 · 지하 1층 · B-17 기둥" (empty parts left out),
+ * "⚡ 집 충전 자리" for an EV on its home charger, "📍 <typed place>" for anywhere else.
+ */
 export function formatLocation(entry = {}) {
+  if (entry.place === 'charge') return CHARGE_LABEL;
+  if (entry.place === 'other') {
+    const t = clean(entry.placeText);
+    return t ? `📍 ${t}` : '';
+  }
   const parts = [];
   const dong = clean(entry.dong);
   const floor = clean(entry.floor);
@@ -50,6 +60,13 @@ export function normalizeDong(dong) {
 
 export function rememberDong(list, dong) {
   const v = normalizeDong(dong);
+  if (!v) return list;
+  return [v, ...list.filter((x) => x !== v)].slice(0, 6);
+}
+
+/** Remember a typed place for quick buttons: most recent first, max 6. */
+export function rememberPlace(list, place) {
+  const v = clean(place);
   if (!v) return list;
   return [v, ...list.filter((x) => x !== v)].slice(0, 6);
 }

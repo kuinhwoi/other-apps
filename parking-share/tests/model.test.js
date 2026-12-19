@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  FLOORS, formatLocation, relativeTime, rememberDong, latestOf,
+  FLOORS, formatLocation, rememberPlace, relativeTime, rememberDong, latestOf,
   newHouseholdCode, readHousehold, subjectJosa, normalizeDong, householdFromText,
 } from '../js/model.js';
 
@@ -76,4 +76,19 @@ test('householdFromText finds the code in a pasted link or bare code', () => {
   assert.equal(householdFromText(`  ${A}  `), A);
   assert.equal(householdFromText('https://x.app/#h=short'), null);
   assert.equal(householdFromText(''), null);
+});
+
+test('formatLocation: home charging spot and other places', () => {
+  assert.equal(formatLocation({ place: 'charge' }), '⚡ 집 충전 자리');
+  assert.equal(formatLocation({ place: 'charge', dong: '103동' }), '⚡ 집 충전 자리');
+  assert.equal(formatLocation({ place: 'other', placeText: ' 이마트 지하 2층 C-14 ' }), '📍 이마트 지하 2층 C-14');
+  assert.equal(formatLocation({ place: 'other', placeText: '' }), '');
+  assert.equal(formatLocation({ place: 'apt', dong: '103동', floor: '지상' }), '103동 · 지상');
+});
+
+test('rememberPlace keeps typed places, most recent first, max 6', () => {
+  assert.deepEqual(rememberPlace([], '  회사 주차타워 '), ['회사 주차타워']);
+  assert.deepEqual(rememberPlace(['A', 'B'], 'B'), ['B', 'A']);
+  assert.deepEqual(rememberPlace(['A'], '   '), ['A']);
+  assert.equal(rememberPlace(['1', '2', '3', '4', '5', '6'], '7').length, 6);
 });

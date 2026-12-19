@@ -193,3 +193,20 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
 }
 .color-grid .swatch { width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid #8a9099; }
 .color-grid button[aria-pressed="true"] { border-color: var(--blue); background: var(--chip); }
+
+/* Place choice: 우리 아파트 / ⚡ 집 충전 자리 / 다른 곳 */
+.place-seg { margin-bottom: 14px; }
+.place-seg.three { grid-template-columns: 1fr 1fr 1fr; }
+.place-seg.three button { font-size: 15px; padding: 0 4px; }
+.place-seg button { line-height: 1.25; word-break: keep-all; }
+.charge-note {
+  margin: 0 0 14px; padding: 14px 16px; border-radius: 14px;
+  background: var(--chip); font-weight: 700; font-size: 17px;
+}
+.ev-mark { margin-left: 2px; color: #f5b400; font-size: .9em; }
+.check-row {
+  display: flex; align-items: center; gap: 12px; min-height: 52px; margin: 0 0 14px;
+  padding: 8px 14px; border-radius: 14px; border: 2px solid var(--line); font-weight: 700; cursor: pointer;
+}
+.check-row input { width: 24px; height: 24px; flex: none; accent-color: var(--blue); }
+.check-row small { display: block; font-weight: 500; opacity: .75; font-size: 14px; }

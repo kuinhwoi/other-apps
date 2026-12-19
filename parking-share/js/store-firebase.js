@@ -75,6 +75,7 @@ export async function createFirebaseStore(household, config) {
       id: c.id,
       name: c.name,
       icon: normalizeIcon(c.icon),
+      ev: c.ev === true,
       latest: latest.get(c.id) ?? null,
       pending: pending.get(c.id) ?? false,
     })),
@@ -134,9 +135,9 @@ export async function createFirebaseStore(household, config) {
       cb(state());
       return () => listeners.delete(cb);
     },
-    async addCar(name, icon) {
+    async addCar(name, icon, ev = false) {
       const ref = doc(carsCol);
-      bg(setDoc(ref, { name, icon: normalizeIcon(icon), createdAt: Date.now() }));
+      bg(setDoc(ref, { name, icon: normalizeIcon(icon), ev: ev === true, createdAt: Date.now() }));
       return ref.id;
     },
     async renameCar(carId, name) {
@@ -144,6 +145,9 @@ export async function createFirebaseStore(household, config) {
     },
     async setCarIcon(carId, icon) {
       bg(setDoc(doc(carsCol, carId), { icon: normalizeIcon(icon) }, { merge: true }));
+    },
+    async setCarEv(carId, ev) {
+      bg(setDoc(doc(carsCol, carId), { ev: ev === true }, { merge: true }));
     },
     async removeCar(carId) {
       bg((async () => {

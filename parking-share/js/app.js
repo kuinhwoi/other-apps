@@ -1,5 +1,5 @@
 import {
-  FLOORS, formatLocation, relativeTime, rememberDong, normalizeDong,
+  FLOORS, formatLocation, relativeTime, rememberDong, rememberPlace, normalizeDong,
   newHouseholdCode, readHousehold, subjectJosa, householdFromText,
 } from './model.js';
 import { compressPhoto } from './image.js';
@@ -165,7 +165,7 @@ function renderHome() {
     parts.push(`
       <article class="card">
         <div class="card-head">
-          <h2><span class="car-ico">${carSvg(car.icon, 48)}</span>${esc(car.name)}</h2>
+          <h2><span class="car-ico">${carSvg(car.icon, 48)}</span>${esc(car.name)}${car.ev ? '<span class="ev-mark" title="전기차">⚡</span>' : ''}</h2>
           ${car.pending ? '<span class="badge">전송 대기 중</span>' : ''}
         </div>
         <div class="loc-row">
@@ -194,7 +194,7 @@ view.addEventListener('click', (ev) => {
 
 async function addCar() {
   const r = await editCar(null);
-  if (r) await store.addCar(r.name, r.icon);
+  if (r) await store.addCar(r.name, r.icon, r.ev);
 }
 
 // ---------- car add / edit sheet ----------
@@ -227,6 +227,7 @@ function editCar(car) {
   carSheet.icon = normalizeIcon(car?.icon);
   $('#car-title').textContent = car ? '차 바꾸기' : '차 추가';
   input.value = car?.name || '';
+  $('#car-ev').checked = car?.ev === true;
   paintCarSheet();
   return new Promise((resolve) => {
     const done = (v) => { cleanup(); dlg.close(); resolve(v); };
@@ -234,7 +235,7 @@ function editCar(car) {
       e.preventDefault();
       const name = input.value.trim();
       if (!name) { toast('차 이름을 적어 주세요'); input.focus(); return; }
-      done({ name, icon: { ...carSheet.icon } });
+      done({ name, icon: { ...carSheet.icon }, ev: $('#car-ev').checked });
     };
     const onCancel = () => done(null);
     const onClose = () => { if (dlg.open) return; /* stale close event from an earlier close */ cleanup(); resolve(null); };
@@ -257,11 +258,27 @@ function openViewer(src) {
 $('#viewer').addEventListener('click', () => $('#viewer').close());
 
 // ---------- park sheet ----------
-const park = { car: null, floor: '', photo: null, geo: undefined, geoPromise: null, photoBusy: null, saving: false };
+const park = { car: null, place: 'apt', floor: '', photo: null, geo: undefined, geoPromise: null, photoBusy: null, saving: false };
 
 function setFloor(f) {
   park.floor = f;
   for (const b of $('#floor-seg').children) b.setAttribute('aria-pressed', String(b.dataset.floor === f));
+}
+
+function setPlace(p) {
+  park.place = p;
+  for (const b of $('#place-seg').children) b.setAttribute('aria-pressed', String(b.dataset.place === p));
+  $('#apt-fields').hidden = p !== 'apt';
+  $('#other-fields').hidden = p !== 'other';
+  $('#charge-fields').hidden = p !== 'charge';
+  $('#btn-fav-add').hidden = p === 'charge';
+}
+
+function renderPlaceChips() {
+  const cur = $('#in-place').value.trim();
+  $('#place-chips').innerHTML = (state?.settings.places || [])
+    .map((t) => `<button type="button" class="chip" data-placetext="${esc(t)}" aria-pressed="${t === cur}">${esc(t)}</button>`)
+    .join('');
 }
 
 function renderDongChips() {
@@ -294,7 +311,11 @@ function openPark(car) {
   $('#park-form').reset();
   setPhoto(null);
   setFloor('');
+  $('#place-seg').classList.toggle('three', car.ev === true);
+  $('#place-seg [data-place="charge"]').hidden = car.ev !== true;
+  setPlace('apt');
   renderDongChips();
+  renderPlaceChips();
   renderFavs();
   $('#geo-status').textContent = '📍 위치 확인 중…';
   park.geoPromise = getPosition(8000).then((g) => {
@@ -323,10 +344,29 @@ $('#dong-chips').addEventListener('click', (e) => {
   renderDongChips();
 });
 $('#in-dong').addEventListener('input', renderDongChips);
+$('#place-seg').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-place]');
+  if (b) setPlace(b.dataset.place);
+});
+$('#place-chips').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-placetext]');
+  if (!b) return;
+  const input = $('#in-place');
+  input.value = input.value.trim() === b.dataset.placetext ? '' : b.dataset.placetext;
+  renderPlaceChips();
+});
+$('#in-place').addEventListener('input', renderPlaceChips);
 $('#fav-row').addEventListener('click', (e) => {
   const b = e.target.closest('[data-fav]');
   const f = b && state?.settings.favorites[Number(b.dataset.fav)];
   if (!f) return;
+  if (f.place === 'other') {
+    setPlace('other');
+    $('#in-place').value = f.placeText || '';
+    renderPlaceChips();
+    return;
+  }
+  setPlace('apt');
   $('#in-dong').value = f.dong || '';
   $('#in-pillar').value = f.pillar || '';
   setFloor(f.floor || '');
@@ -346,12 +386,18 @@ $('#in-photo').addEventListener('change', async (e) => {
 $('#photo-remove').addEventListener('click', () => setPhoto(null));
 $('#park-cancel').addEventListener('click', () => $('#park').close());
 $('#btn-fav-add').addEventListener('click', async () => {
-  const fav = {
-    dong: normalizeDong($('#in-dong').value),
-    floor: park.floor,
-    pillar: $('#in-pillar').value.trim(),
-  };
-  if (!fav.dong && !fav.floor && !fav.pillar) { toast('동·층·기둥 중 하나를 먼저 골라 주세요'); return; }
+  let fav;
+  if (park.place === 'other') {
+    fav = { place: 'other', placeText: $('#in-place').value.trim() };
+    if (!fav.placeText) { toast('장소를 먼저 적어 주세요'); return; }
+  } else {
+    fav = {
+      dong: normalizeDong($('#in-dong').value),
+      floor: park.floor,
+      pillar: $('#in-pillar').value.trim(),
+    };
+    if (!fav.dong && !fav.floor && !fav.pillar) { toast('동·층·기둥 중 하나를 먼저 골라 주세요'); return; }
+  }
   const label = await askText('즐겨찾기 이름', '', '예: 집, 회사');
   if (!label) return;
   await store.saveSettings({ favorites: [...(state.settings.favorites || []), { label, ...fav }].slice(0, 8) });
@@ -364,11 +410,17 @@ $('#park-form').addEventListener('submit', async (e) => {
   const car = park.car;
   if (!car || park.saving) return;
   // Read the form now: the waits below can take up to 8 s underground.
-  const dong = normalizeDong($('#in-dong').value);
+  const place = park.place === 'charge' && car.ev !== true ? 'apt' : park.place;
+  const apt = place === 'apt';
+  const dong = apt ? normalizeDong($('#in-dong').value) : '';
+  const placeText = place === 'other' ? $('#in-place').value.trim() : '';
+  if (place === 'other' && !placeText) { toast('장소를 적어 주세요'); $('#in-place').focus(); return; }
   const form = {
+    place,
+    placeText,
     dong,
-    floor: park.floor,
-    pillar: $('#in-pillar').value.trim(),
+    floor: apt ? park.floor : '',
+    pillar: apt ? $('#in-pillar').value.trim() : '',
     memo: $('#in-memo').value.trim(),
   };
   const geoPromise = park.geoPromise;
@@ -387,6 +439,7 @@ $('#park-form').addEventListener('submit', async (e) => {
     const geo = await geoPromise;
     await store.saveParking(car.id, { ts: Date.now(), by: myName || '', ...form, photo, geo: geo || null });
     if (dong) await store.saveSettings({ dongs: rememberDong(state.settings.dongs || [], dong) });
+    if (placeText) await store.saveSettings({ places: rememberPlace(state.settings.places || [], placeText) });
     $('#park').close();
     toast(photoDropped ? '저장했어요 (사진은 줄이지 못해 빠졌어요)' : '저장했어요');
   } catch (err) {
@@ -468,6 +521,7 @@ $('#settings-body').addEventListener('click', async (e) => {
       if (r.name !== car.name) await store.renameCar(car.id, r.name);
       const old = normalizeIcon(car.icon);
       if (r.icon.shape !== old.shape || r.icon.color !== old.color) await store.setCarIcon(car.id, r.icon);
+      if (r.ev !== (car.ev === true)) await store.setCarEv(car.id, r.ev);
     }
   } else if (act === 'remove') {
     const car = state.cars.find((c) => c.id === b.dataset.id);

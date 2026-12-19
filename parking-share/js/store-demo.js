@@ -30,6 +30,7 @@ export function createDemoStore(household, {
       id: c.id,
       name: c.name,
       icon: normalizeIcon(c.icon),
+      ev: c.ev === true,
       latest: latestOf(data.entries[c.id] || []),
       pending: false,
     })),
@@ -55,9 +56,9 @@ export function createDemoStore(household, {
       cb(state());
       return () => listeners.delete(cb);
     },
-    async addCar(name, icon) {
+    async addCar(name, icon, ev = false) {
       const id = uid();
-      data.cars.push({ id, name, icon: normalizeIcon(icon), createdAt: Date.now() });
+      data.cars.push({ id, name, icon: normalizeIcon(icon), ev: ev === true, createdAt: Date.now() });
       commit();
       return id;
     },
@@ -68,6 +69,10 @@ export function createDemoStore(household, {
     async setCarIcon(carId, icon) {
       const car = data.cars.find((c) => c.id === carId);
       if (car) { car.icon = normalizeIcon(icon); commit(); }
+    },
+    async setCarEv(carId, ev) {
+      const car = data.cars.find((c) => c.id === carId);
+      if (car) { car.ev = ev === true; commit(); }
     },
     async removeCar(carId) {
       data.cars = data.cars.filter((c) => c.id !== carId);

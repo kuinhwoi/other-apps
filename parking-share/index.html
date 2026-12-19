@@ -32,6 +32,21 @@
 
       <div id="fav-row" class="chips" aria-label="즐겨찾기"></div>
 
+      <div class="seg place-seg" id="place-seg" role="group" aria-label="장소">
+        <button type="button" data-place="apt" aria-pressed="true">우리 아파트</button>
+        <button type="button" data-place="charge" aria-pressed="false">⚡ 집 충전</button>
+        <button type="button" data-place="other" aria-pressed="false">다른 곳</button>
+      </div>
+
+      <p id="charge-fields" class="charge-note" hidden>⚡ 집 충전 자리에 세웠다고 남겨요.</p>
+
+      <div id="other-fields" class="field" hidden>
+        <label for="in-place" class="legend">장소</label>
+        <div id="place-chips" class="chips"></div>
+        <input id="in-place" type="text" autocomplete="off" maxlength="40" placeholder="예: 이마트 지하 2층 C-14" enterkeyhint="done">
+      </div>
+
+      <div id="apt-fields">
       <fieldset class="field">
         <legend>동</legend>
         <div id="dong-chips" class="chips"></div>
@@ -47,6 +62,7 @@
         <span class="legend">기둥 · 구역</span>
         <input id="in-pillar" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" placeholder="예: B-17" enterkeyhint="done">
       </label>
+      </div>
 
       <div class="field">
         <span class="legend">사진</span>
@@ -93,6 +109,10 @@
       <label class="field">
         <span class="legend">차 이름</span>
         <input id="car-name" type="text" autocomplete="off" maxlength="20" placeholder="예: 아반떼, 모닝" enterkeyhint="done">
+      </label>
+      <label class="check-row">
+        <input id="car-ev" type="checkbox">
+        <span>⚡ 전기차 <small>(주차할 때 "집 충전 자리"를 고를 수 있어요)</small></span>
       </label>
       <fieldset class="field">
         <legend>모양</legend>

@@ -80,3 +80,14 @@ test('cars carry an icon: default for old cars, saved on add, changeable later',
   await store.setCarIcon(id, { shape: 'suv', color: 'red' });
   assert.deepEqual(lastState(store).cars[1].icon, { shape: 'suv', color: 'red' });
 });
+
+test('cars carry an electric flag: off by default, saved on add, changeable later', async () => {
+  const store = createDemoStore(CODE, { storage: memoryStorage(), channel: null });
+  const gas = await store.addCar('아반떼');
+  const ev = await store.addCar('아이오닉', { shape: 'suv', color: 'blue' }, true);
+  const byId = (id) => lastState(store).cars.find((c) => c.id === id);
+  assert.equal(byId(gas).ev, false);
+  assert.equal(byId(ev).ev, true);
+  await store.setCarEv(gas, true);
+  assert.equal(byId(gas).ev, true);
+});
