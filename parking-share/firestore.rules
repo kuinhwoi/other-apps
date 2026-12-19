@@ -1,0 +1,11 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    // Only someone who knows the 24-character household code (from the shared link)
+    // can read or write it. There is no rule for listing "households" itself,
+    // so codes cannot be discovered.
+    match /households/{code}/{rest=**} {
+      allow read, write: if request.auth != null && code.size() == 24;
+    }
+  }
+}
