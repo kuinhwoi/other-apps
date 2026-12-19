@@ -36,3 +36,15 @@ test('getPosition returns lat/lng/acc on success', async () => {
   const geo = { getCurrentPosition: (ok) => ok({ coords: { latitude: 37.5, longitude: 127.1, accuracy: 12.7 } }) };
   assert.deepEqual(await getPosition(50, geo), { lat: 37.5, lng: 127.1, acc: 13 });
 });
+
+test('getPosition drops rough fixes (accuracy over 100 m)', async () => {
+  const geo = { getCurrentPosition: (ok) => ok({ coords: { latitude: 37.5, longitude: 127.1, accuracy: 1500 } }) };
+  assert.equal(await getPosition(50, geo), null);
+});
+
+test('getPosition asks for a fresh fix (maximumAge ≤ 10 s)', async () => {
+  let opts;
+  const geo = { getCurrentPosition: (ok, _e, o) => { opts = o; ok({ coords: { latitude: 1, longitude: 2, accuracy: 5 } }); } };
+  await getPosition(50, geo);
+  assert.ok(opts.maximumAge <= 10_000);
+});

@@ -1,15 +1,22 @@
 // Keeps the app openable underground: app files from cache, Firestore traffic untouched.
-const CACHE = 'ps-v1';
+const CACHE = 'ps-v2';
 const SHELL = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest',
   'js/app.js', 'js/model.js', 'js/image.js', 'js/geo.js',
-  'js/store.js', 'js/store-demo.js', 'js/store-firebase.js', 'js/config.js',
+  'js/store.js', 'js/store-demo.js', 'js/store-firebase.js', 'js/config.js', 'js/retry.js',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-512-maskable.png',
 ];
 const SDK_HOST = 'https://www.gstatic.com/firebasejs/';
+// Must match the version in js/store-firebase.js. Precached so the very first
+// underground launch (and the iPhone home-screen app's own cache) works.
+const SDK = ['app', 'auth', 'firestore'].map((m) => `${SDK_HOST}11.0.2/firebase-${m}.js`);
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(async (c) => {
+    await c.addAll(SHELL);
+    // Best effort: a CDN hiccup must not block installing the app shell.
+    await Promise.all(SDK.map((u) => c.add(u).catch((err) => console.warn('sdk precache', u, err))));
+  }).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {

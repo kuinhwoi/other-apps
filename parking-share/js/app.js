@@ -1,6 +1,6 @@
 import {
   FLOORS, formatLocation, relativeTime, rememberDong, normalizeDong,
-  newHouseholdCode, readHousehold, subjectJosa,
+  newHouseholdCode, readHousehold, subjectJosa, householdFromText,
 } from './model.js';
 import { compressPhoto } from './image.js';
 import { getPosition } from './geo.js';
@@ -72,11 +72,23 @@ function showStart() {
       <p>우리 차 주차 위치를 둘이 같이 봐요</p>
       <div class="stack">
         <button class="btn primary block" id="btn-new">새로 시작하기</button>
-        <p class="hint">배우자가 보낸 링크로 열면 바로 연결돼요.</p>
+        <p class="hint">배우자가 보낸 링크로 열면 바로 연결돼요.<br>홈 화면 아이콘에서 이 화면이 보이면, 받은 링크를 아래에 붙여넣으세요.</p>
+        <form class="stack" id="join-form">
+          <input type="text" id="join-link" autocomplete="off" inputmode="url" placeholder="받은 링크 붙여넣기">
+          <button class="btn secondary block" type="submit">링크로 연결하기</button>
+        </form>
       </div>
     </section>`;
   $('#btn-new').onclick = () => {
     household = newHouseholdCode();
+    persistHousehold();
+    route();
+  };
+  $('#join-form').onsubmit = (e) => {
+    e.preventDefault();
+    const code = householdFromText($('#join-link').value);
+    if (!code) { toast('링크를 알아보지 못했어요. 받은 링크 전체를 붙여넣어 주세요.'); return; }
+    household = code;
     persistHousehold();
     route();
   };
@@ -191,7 +203,7 @@ function openViewer(src) {
 $('#viewer').addEventListener('click', () => $('#viewer').close());
 
 // ---------- park sheet ----------
-const park = { car: null, floor: '', photo: null, geo: undefined, geoPromise: null, photoBusy: null };
+const park = { car: null, floor: '', photo: null, geo: undefined, geoPromise: null, photoBusy: null, saving: false };
 
 function setFloor(f) {
   park.floor = f;
@@ -296,36 +308,45 @@ $('#btn-fav-add').addEventListener('click', async () => {
 $('#park-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const car = park.car;
-  if (!car) return;
-  const save = $('#park-save');
-  save.disabled = true;
-  if (park.photoBusy) { save.textContent = '사진 줄이는 중…'; await park.photoBusy; }
-  if (park.geo === undefined) { save.textContent = '위치 확인 중…'; }
-  const geo = await park.geoPromise;
+  if (!car || park.saving) return;
+  // Read the form now: the waits below can take up to 8 s underground.
   const dong = normalizeDong($('#in-dong').value);
-  const entry = {
-    ts: Date.now(),
-    by: myName || '',
+  const form = {
     dong,
     floor: park.floor,
     pillar: $('#in-pillar').value.trim(),
     memo: $('#in-memo').value.trim(),
-    photo: park.photo,
-    geo: geo || null,
   };
+  const geoPromise = park.geoPromise;
+  const save = $('#park-save');
+  park.saving = true;
+  save.disabled = true;
+  $('#park-cancel').disabled = true;
+  let photoDropped = false;
   try {
-    await store.saveParking(car.id, entry);
+    if (park.photoBusy) {
+      save.textContent = '사진 줄이는 중…';
+      photoDropped = !(await park.photoBusy);
+    }
+    const photo = park.photo;
+    if (park.geo === undefined) save.textContent = '위치 확인 중…';
+    const geo = await geoPromise;
+    await store.saveParking(car.id, { ts: Date.now(), by: myName || '', ...form, photo, geo: geo || null });
     if (dong) await store.saveSettings({ dongs: rememberDong(state.settings.dongs || [], dong) });
     $('#park').close();
-    toast('저장했어요');
+    toast(photoDropped ? '저장했어요 (사진은 줄이지 못해 빠졌어요)' : '저장했어요');
   } catch (err) {
     console.error(err);
     toast('저장하지 못했어요. 다시 눌러 주세요.');
   } finally {
+    park.saving = false;
     save.disabled = false;
     save.textContent = '저장';
+    $('#park-cancel').disabled = false;
   }
 });
+// While saving, Esc / Android back must not close the sheet (the save would finish unseen).
+$('#park').addEventListener('cancel', (e) => { if (park.saving) e.preventDefault(); });
 
 // ---------- settings ----------
 $('#btn-settings').addEventListener('click', () => { renderSettings(); $('#settings').showModal(); });

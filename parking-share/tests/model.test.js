@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   FLOORS, formatLocation, relativeTime, rememberDong, latestOf,
-  newHouseholdCode, readHousehold, subjectJosa, normalizeDong,
+  newHouseholdCode, readHousehold, subjectJosa, normalizeDong, householdFromText,
 } from '../js/model.js';
 
 test('FLOORS are exactly 지상 and 지하 1층', () => {
@@ -67,4 +67,13 @@ test('normalizeDong adds 동 to bare numbers', () => {
   assert.equal(normalizeDong(' 103동 '), '103동');
   assert.equal(normalizeDong('상가'), '상가');
   assert.equal(normalizeDong(''), '');
+});
+
+test('householdFromText finds the code in a pasted link or bare code', () => {
+  const A = 'AbC'.repeat(8);
+  assert.equal(householdFromText(`https://our-parking.netlify.app/#h=${A}`), A);
+  assert.equal(householdFromText(`우리 차 주차 위치 같이 봐요 https://x.app/#h=${A} `), A);
+  assert.equal(householdFromText(`  ${A}  `), A);
+  assert.equal(householdFromText('https://x.app/#h=short'), null);
+  assert.equal(householdFromText(''), null);
 });

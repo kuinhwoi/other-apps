@@ -84,3 +84,11 @@ export function subjectJosa(name) {
   const hangul = c >= 0xac00 && c <= 0xd7a3;
   return n + (hangul && (c - 0xac00) % 28 === 0 ? '가' : '이');
 }
+
+/** Household code from a pasted link ("...#h=<code>") or a bare 24-char code. */
+export function householdFromText(text) {
+  const t = clean(text);
+  const m = /[#&]h=([A-Za-z0-9]+)/.exec(t);
+  if (m) return isHouseholdCode(m[1]) ? m[1] : null;
+  return isHouseholdCode(t) ? t : null;
+}

@@ -2,6 +2,8 @@
 // Data: households/{code}/cars/{carId}, .../cars/{carId}/entries/{entryId},
 //       households/{code}/meta/settings
 
+import { retry } from './retry.js';
+
 const SDK = 'https://www.gstatic.com/firebasejs/11.0.2';
 const MAX_ENTRIES = 5;
 
@@ -27,13 +29,27 @@ export async function createFirebaseStore(household, config) {
     db = getFirestore(app);
   }
 
-  // Sign in (anonymously). Offline on the very first run → retry when online.
+  // Sign in (anonymously). A weak signal on the very first run must not leave the
+  // app dead: keep retrying, and only start listening once a user exists
+  // (a listener that hits permission-denied never recovers).
   await auth.authStateReady();
-  const signIn = () => authMod.signInAnonymously(auth).catch((e) => console.warn('auth', e));
-  if (!auth.currentUser) {
-    await signIn();
-    if (!auth.currentUser) addEventListener('online', signIn, { once: true });
-  }
+  let signingIn = false;
+  const signIn = async () => {
+    if (auth.currentUser || signingIn) return;
+    signingIn = true;
+    try {
+      await retry(() => authMod.signInAnonymously(auth));
+    } catch (e) {
+      console.warn('auth', e);
+      error = 'auth';
+      loading = false;
+      emit();
+    } finally {
+      signingIn = false;
+    }
+  };
+  addEventListener('online', signIn);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') signIn(); });
 
   const root = doc(db, 'households', household);
   const carsCol = collection(root, 'cars');
@@ -74,7 +90,7 @@ export async function createFirebaseStore(household, config) {
     }, fail);
   };
 
-  onSnapshot(query(carsCol, orderBy('createdAt')), (snap) => {
+  const listenCars = () => onSnapshot(query(carsCol, orderBy('createdAt')), (snap) => {
     cars = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
     const ids = new Set(cars.map((c) => c.id));
     for (const id of ids) if (!entryUnsubs.has(id)) entryUnsubs.set(id, watchEntries(id));
@@ -86,10 +102,20 @@ export async function createFirebaseStore(household, config) {
     emit();
   }, fail);
 
-  onSnapshot(settingsDoc, (snap) => {
+  const listenSettings = () => onSnapshot(settingsDoc, (snap) => {
     settings = { dongs: [], favorites: [], ...(snap.data() || {}) };
     emit();
   }, fail);
+
+  let listening = false;
+  authMod.onAuthStateChanged(auth, (user) => {
+    if (!user || listening) return;
+    listening = true;
+    error = null;
+    listenCars();
+    listenSettings();
+  });
+  signIn();
 
   // Writes are not awaited: offline they resolve only after sync,
   // but the local cache (and the UI) updates immediately.

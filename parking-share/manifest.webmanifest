@@ -3,7 +3,6 @@
   "short_name": "주차 어디",
   "description": "우리 차 주차 위치를 부부가 함께 보는 앱",
   "lang": "ko",
-  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
