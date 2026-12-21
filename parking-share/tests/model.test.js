@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  FLOORS, formatLocation, rememberPlace, relativeTime, rememberDong, latestOf,
+  FLOORS, formatLocation, rememberPlace, staleCars, staleKey, STALE_MS, relativeTime, rememberDong, latestOf,
   newHouseholdCode, readHousehold, subjectJosa, normalizeDong, householdFromText,
 } from '../js/model.js';
 
@@ -91,4 +91,21 @@ test('rememberPlace keeps typed places, most recent first, max 6', () => {
   assert.deepEqual(rememberPlace(['A', 'B'], 'B'), ['B', 'A']);
   assert.deepEqual(rememberPlace(['A'], '   '), ['A']);
   assert.equal(rememberPlace(['1', '2', '3', '4', '5', '6'], '7').length, 6);
+});
+
+test('staleCars: cars whose latest record is over two days old, unless kept', () => {
+  const now = Date.UTC(2026, 11, 21, 12);
+  const H = 3600e3;
+  const car = (id, ageH) => ({ id, name: id, latest: ageH == null ? null : { ts: now - ageH * H } });
+  const cars = [car('fresh', 47), car('old', 49), car('never', null), car('kept', 72)];
+  assert.equal(STALE_MS, 48 * H);
+  assert.deepEqual(staleCars(cars, now, []).map((c) => c.id), ['old', 'kept']);
+  assert.deepEqual(staleCars(cars, now, [staleKey(cars[3])]).map((c) => c.id), ['old']);
+});
+
+test('staleKey changes when a new record is saved, so a kept car is asked again later', () => {
+  const a = staleKey({ id: 'c1', latest: { ts: 1 } });
+  const b = staleKey({ id: 'c1', latest: { ts: 2 } });
+  assert.notEqual(a, b);
+  assert.equal(staleKey({ id: 'c1', latest: null }), null);
 });

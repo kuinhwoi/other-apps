@@ -71,6 +71,18 @@ export function rememberPlace(list, place) {
   return [v, ...list.filter((x) => x !== v)].slice(0, 6);
 }
 
+/** A record older than this asks "still parked there?". */
+export const STALE_MS = 48 * 3600e3;
+
+/** Identifies one car's current record; a new record gives a new key. */
+export const staleKey = (car) => (car?.latest ? `${car.id}:${car.latest.ts}` : null);
+
+/** Cars whose latest record is over two days old, minus the ones kept ("그대로 두기"). */
+export function staleCars(cars, now, keptKeys = []) {
+  const kept = new Set(keptKeys);
+  return cars.filter((c) => c.latest && now - c.latest.ts > STALE_MS && !kept.has(staleKey(c)));
+}
+
 export function latestOf(entries) {
   let best = null;
   for (const e of entries) if (!best || e.ts > best.ts) best = e;

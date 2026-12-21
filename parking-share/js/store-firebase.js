@@ -160,6 +160,9 @@ export async function createFirebaseStore(household, config) {
       const ref = doc(entriesCol(carId));
       bg(setDoc(ref, entry).then(() => prune(carId)));
     },
+    async clearParking(carId) {
+      bg(getDocs(entriesCol(carId)).then((snap) => Promise.all(snap.docs.map((d) => deleteDoc(d.ref)))));
+    },
     async saveSettings(patch) {
       settings = { ...settings, ...patch };
       emit();

@@ -100,6 +100,22 @@
     <div id="settings-body"></div>
   </dialog>
 
+  <!-- 이틀 지난 기록 -->
+  <dialog id="stale" class="sheet" aria-labelledby="stale-title">
+    <div class="sheet-grip" aria-hidden="true"></div>
+    <h2 id="stale-title" class="sheet-title" tabindex="-1" autofocus></h2>
+    <p class="stale-msg">주차 기록이 이틀이 넘었어요.<br>아직 그 자리에 있나요?</p>
+    <div class="stale-box">
+      <p id="stale-loc" class="stale-loc"></p>
+      <p id="stale-meta" class="meta"></p>
+    </div>
+    <div class="stack">
+      <button type="button" class="btn primary block" data-stale="new">새 주차 기록 입력하기</button>
+      <button type="button" class="btn secondary block danger" data-stale="clear">기존 주차 기록 지우기</button>
+      <button type="button" class="btn secondary block" data-stale="keep">그대로 두기</button>
+    </div>
+  </dialog>
+
   <!-- 차 추가 · 편집 -->
   <dialog id="car" class="sheet" aria-labelledby="car-title">
     <form method="dialog" id="car-form" novalidate>

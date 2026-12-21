@@ -91,3 +91,17 @@ test('cars carry an electric flag: off by default, saved on add, changeable late
   await store.setCarEv(gas, true);
   assert.equal(byId(gas).ev, true);
 });
+
+test('clearParking removes every record of one car and nothing else', async () => {
+  const store = createDemoStore(CODE, { storage: memoryStorage(), channel: null });
+  const a = await store.addCar('A');
+  const b = await store.addCar('B');
+  await store.saveParking(a, { ts: 1, dong: '101동' });
+  await store.saveParking(a, { ts: 2, dong: '102동' });
+  await store.saveParking(b, { ts: 3, dong: '103동' });
+  await store.clearParking(a);
+  const byId = (id) => lastState(store).cars.find((c) => c.id === id);
+  assert.equal(byId(a).latest, null);
+  assert.equal(store._entries(a).length, 0);
+  assert.equal(byId(b).latest.dong, '103동');
+});

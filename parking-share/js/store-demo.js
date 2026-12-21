@@ -85,6 +85,10 @@ export function createDemoStore(household, {
       data.entries[carId] = list.slice(0, MAX_ENTRIES);
       commit();
     },
+    async clearParking(carId) {
+      delete data.entries[carId];
+      commit();
+    },
     async saveSettings(patch) {
       data.settings = { ...data.settings, ...patch };
       commit();

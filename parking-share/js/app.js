@@ -1,6 +1,6 @@
 import {
   FLOORS, formatLocation, relativeTime, rememberDong, rememberPlace, normalizeDong,
-  newHouseholdCode, readHousehold, subjectJosa, householdFromText,
+  newHouseholdCode, readHousehold, subjectJosa, householdFromText, staleCars, staleKey,
 } from './model.js';
 import { compressPhoto } from './image.js';
 import { getPosition } from './geo.js';
@@ -134,6 +134,7 @@ async function showApp() {
       state = s;
       renderHome();
       if ($('#settings').open) renderSettings();
+      askStaleSoon();
     });
   } else {
     renderHome();
@@ -196,6 +197,55 @@ async function addCar() {
   const r = await editCar(null);
   if (r) await store.addCar(r.name, r.icon, r.ev);
 }
+
+// ---------- records over two days old ----------
+// "그대로 두기" is remembered on this phone per record; any other answer (or closing
+// the popup) only skips that record until the app is opened again.
+const KEPT_KEY = 'ps:stale-kept';
+const askedThisVisit = new Set();
+let staleTimer = null;
+let staleCar = null;
+
+function keptKeys() {
+  try { return JSON.parse(LS.get(KEPT_KEY) || '[]'); } catch { return []; }
+}
+
+function askStaleSoon() {
+  clearTimeout(staleTimer);
+  staleTimer = setTimeout(askStale, 600);
+}
+
+function askStale() {
+  if (!state || state.loading || document.querySelector('dialog[open]')) return;
+  const car = staleCars(state.cars, Date.now(), [...keptKeys(), ...askedThisVisit])[0];
+  if (!car) return;
+  askedThisVisit.add(staleKey(car));
+  staleCar = car;
+  const e = car.latest;
+  $('#stale-title').innerHTML = `<span class="car-ico">${carSvg(car.icon, 44)}</span> ${esc(car.name)}`;
+  $('#stale-loc').textContent = formatLocation(e) || (e.geo ? '지도 위치만 있어요' : '위치 정보 없음');
+  $('#stale-meta').textContent = `${relativeTime(e.ts)} · ${subjectJosa(e.by)} 남김`;
+  $('#stale').showModal();
+}
+
+$('#stale').addEventListener('click', async (ev) => {
+  const b = ev.target.closest('[data-stale]');
+  const car = staleCar;
+  if (!b || !car) return;
+  staleCar = null;
+  $('#stale').close();
+  const act = b.dataset.stale;
+  if (act === 'new') {
+    const fresh = state?.cars.find((c) => c.id === car.id);
+    if (fresh) openPark(fresh);
+  } else if (act === 'clear') {
+    await store.clearParking(car.id);
+    toast('기존 기록을 지웠어요');
+  } else if (act === 'keep') {
+    LS.set(KEPT_KEY, JSON.stringify([staleKey(car), ...keptKeys()].slice(0, 20)));
+  }
+  if (act !== 'new') askStaleSoon();
+});
 
 // ---------- car add / edit sheet ----------
 const carSheet = { icon: { ...DEFAULT_ICON } };
@@ -546,7 +596,14 @@ addEventListener('hashchange', () => {
   if (h && h !== household) location.reload();
 });
 setInterval(() => { if (state && document.visibilityState === 'visible' && !$('#park').open) renderHome(); }, 30_000);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') renderHome(); });
+setInterval(() => { if (document.visibilityState === 'visible') askStaleSoon(); }, 60_000);
+// A popup that was skipped because another sheet was open gets its turn when that sheet closes.
+for (const d of document.querySelectorAll('dialog')) d.addEventListener('close', () => { if (d.id !== 'stale') askStaleSoon(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') return;
+  renderHome();
+  askStaleSoon();
+});
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('sw.js').catch((e) => console.warn('sw', e));
