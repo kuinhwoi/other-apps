@@ -105,3 +105,11 @@ test('clearParking removes every record of one car and nothing else', async () =
   assert.equal(store._entries(a).length, 0);
   assert.equal(byId(b).latest.dong, '103동');
 });
+
+test('kept stale records live in the shared settings', async () => {
+  const storage = memoryStorage();
+  const a = createDemoStore(CODE, { storage, channel: null });
+  await a.saveSettings({ staleKept: ['car1:123'] });
+  const b = createDemoStore(CODE, { storage, channel: null });
+  assert.deepEqual(lastState(b).settings.staleKept, ['car1:123']);
+});

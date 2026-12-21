@@ -199,16 +199,13 @@ async function addCar() {
 }
 
 // ---------- records over two days old ----------
-// "그대로 두기" is remembered on this phone per record; any other answer (or closing
-// the popup) only skips that record until the app is opened again.
-const KEPT_KEY = 'ps:stale-kept';
+// "그대로 두기" is saved in the shared settings, so both phones stop asking about that
+// record. Any other answer (or closing the popup) only skips it until the app is reopened.
 const askedThisVisit = new Set();
 let staleTimer = null;
 let staleCar = null;
 
-function keptKeys() {
-  try { return JSON.parse(LS.get(KEPT_KEY) || '[]'); } catch { return []; }
-}
+const keptKeys = () => state?.settings.staleKept || [];
 
 function askStaleSoon() {
   clearTimeout(staleTimer);
@@ -242,7 +239,7 @@ $('#stale').addEventListener('click', async (ev) => {
     await store.clearParking(car.id);
     toast('기존 기록을 지웠어요');
   } else if (act === 'keep') {
-    LS.set(KEPT_KEY, JSON.stringify([staleKey(car), ...keptKeys()].slice(0, 20)));
+    await store.saveSettings({ staleKept: [staleKey(car), ...keptKeys()].slice(0, 20) });
   }
   if (act !== 'new') askStaleSoon();
 });
