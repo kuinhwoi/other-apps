@@ -114,6 +114,15 @@ input[type="text"] {
   border: 1.5px solid var(--line); background: var(--card); font-size: 17px;
 }
 input[type="text"]:focus { outline: none; border-color: var(--blue); }
+.input-row { display: flex; gap: 8px; }
+.input-row input { flex: 1; min-width: 0; }
+.here-btn {
+  flex: none; width: 50px; min-height: 50px; border: 0; border-radius: 12px;
+  background: var(--chip); color: var(--blue); display: grid; place-items: center; cursor: pointer;
+}
+.here-btn:active { background: var(--line); }
+.here-btn[aria-busy="true"] svg { animation: here-pulse 1s ease-in-out infinite; }
+@keyframes here-pulse { 50% { opacity: .25; } }
 
 /* Bottom sheets */
 dialog { color: var(--text); }

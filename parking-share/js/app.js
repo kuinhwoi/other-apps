@@ -4,6 +4,7 @@ import {
 } from './model.js';
 import { compressPhoto } from './image.js';
 import { getPosition } from './geo.js';
+import { reverseGeocode } from './address.js';
 import { createStore } from './store.js';
 import { CAR_SHAPES, CAR_COLORS, DEFAULT_ICON, normalizeIcon, carSvg } from './car-icon.js';
 
@@ -403,6 +404,35 @@ $('#place-chips').addEventListener('click', (e) => {
   renderPlaceChips();
 });
 $('#in-place').addEventListener('input', renderPlaceChips);
+$('#btn-here').addEventListener('click', async () => {
+  const btn = $('#btn-here');
+  if (btn.getAttribute('aria-busy') === 'true') return;
+  const car = park.car;
+  btn.setAttribute('aria-busy', 'true');
+  try {
+    // Reuse the fix the sheet already started; try once more if it failed.
+    let g = await park.geoPromise;
+    if (!g) {
+      g = await getPosition(8000);
+      if (g && park.car === car) {
+        park.geo = g;
+        park.geoPromise = Promise.resolve(g);
+        $('#geo-status').textContent = `📍 지도 위치 저장됨 (오차 약 ${g.acc}m)`;
+      }
+    }
+    if (!$('#park').open || park.car !== car) return;
+    if (!g) { toast('지금 위치를 못 찾았어요. 위치 권한을 확인해 주세요'); return; }
+    const text = await reverseGeocode(g.lat, g.lng);
+    if (!$('#park').open || park.car !== car) return;
+    if (!text) { toast('주소를 못 가져왔어요. 직접 적어 주세요'); return; }
+    const input = $('#in-place');
+    input.value = text;
+    renderPlaceChips();
+    toast('지금 위치를 넣었어요. 층·기둥을 덧붙여 보세요');
+  } finally {
+    btn.removeAttribute('aria-busy');
+  }
+});
 $('#fav-row').addEventListener('click', (e) => {
   const b = e.target.closest('[data-fav]');
   const f = b && state?.settings.favorites[Number(b.dataset.fav)];

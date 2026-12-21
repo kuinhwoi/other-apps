@@ -43,7 +43,12 @@
       <div id="other-fields" class="field" hidden>
         <label for="in-place" class="legend">장소</label>
         <div id="place-chips" class="chips"></div>
-        <input id="in-place" type="text" autocomplete="off" maxlength="40" placeholder="예: 이마트 지하 2층 C-14" enterkeyhint="done">
+        <div class="input-row">
+          <input id="in-place" type="text" autocomplete="off" maxlength="40" placeholder="예: 이마트 지하 2층 C-14" enterkeyhint="done">
+          <button type="button" id="btn-here" class="here-btn" aria-label="지금 위치 넣기" title="지금 위치 넣기">
+            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M21.4 2.6a1 1 0 0 0-1.1-.2L3.3 9.9a1 1 0 0 0 .1 1.9l7.2 1.6 1.6 7.2a1 1 0 0 0 1.9.1l7.5-17a1 1 0 0 0-.2-1.1z"/></svg>
+          </button>
+        </div>
       </div>
 
       <div id="apt-fields">
