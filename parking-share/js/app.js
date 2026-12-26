@@ -5,6 +5,7 @@ import {
 import { compressPhoto } from './image.js';
 import { getPosition } from './geo.js';
 import { reverseGeocode } from './address.js';
+import { walkLinks } from './walk.js';
 import { createStore } from './store.js';
 import { CAR_SHAPES, CAR_COLORS, DEFAULT_ICON, normalizeIcon, carSvg } from './car-icon.js';
 
@@ -62,6 +63,7 @@ function persistHousehold() {
 }
 
 const shareUrl = () => `${location.origin}${location.pathname}#h=${household}`;
+const WALK_ICON = '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M13.5 5.5c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zM9.8 8.9 7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3C14.8 12 16.8 13 19 13v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1L6 8.3V13h2V9.6l1.8-.7"/></svg>';
 const mapsUrl = (g) => `https://maps.google.com/?q=${g.lat},${g.lng}`;
 
 // ---------- screens ----------
@@ -169,6 +171,7 @@ function renderHome() {
         <div class="card-head">
           <h2><span class="car-ico">${carSvg(car.icon, 48)}</span>${esc(car.name)}${car.ev ? '<span class="ev-mark" title="전기차">⚡</span>' : ''}</h2>
           ${car.pending ? '<span class="badge">전송 대기 중</span>' : ''}
+          ${e?.geo ? `<button class="walk-btn" data-act="walk" data-car="${esc(car.id)}" aria-label="${esc(car.name)}까지 걸어가는 길" title="걸어가는 길">${WALK_ICON}</button>` : ''}
         </div>
         <div class="loc-row">
           ${locHtml}
@@ -191,8 +194,35 @@ view.addEventListener('click', (ev) => {
   const car = state?.cars.find((c) => c.id === b.dataset.car);
   if (b.dataset.act === 'park' && car) openPark(car);
   if (b.dataset.act === 'photo' && car?.latest?.photo) openViewer(car.latest.photo);
+  if (b.dataset.act === 'walk' && car?.latest?.geo) openWalk(car);
   if (b.dataset.act === 'add-car') addCar();
 });
+
+// ---------- walk to the car ----------
+const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent)
+  || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let walkOpenId = 0;
+
+function openWalk(car) {
+  const id = ++walkOpenId;
+  const geo = car.latest.geo;
+  const links = (from) => walkLinks(geo, { name: `${car.name} 주차 위치`, page: location.href, from, ios: IS_IOS });
+  $('#walk-links').innerHTML = links(null)
+    .map((l) => `<a class="btn secondary block" data-map="${l.id}" href="${esc(l.url)}">${l.label}</a>`)
+    .join('');
+  $('#walk-title').innerHTML = `<span class="car-ico">${carSvg(car.icon, 44)}</span> ${esc(car.name)}`;
+  $('#walk').showModal();
+  getPosition(8000).then((g) => {
+    if (!g || id !== walkOpenId || !$('#walk').open) return;
+    // Only touch the address, so a tap in progress is not lost.
+    for (const l of links(g)) {
+      $(`#walk-links [data-map="${l.id}"]`)?.setAttribute('href', l.url);
+    }
+  });
+}
+$('#walk-close').addEventListener('click', () => $('#walk').close());
+// Close after the link has been followed, so coming back shows the cards.
+$('#walk-links').addEventListener('click', (e) => { if (e.target.closest('a')) setTimeout(() => $('#walk').close(), 500); });
 
 async function addCar() {
   const r = await editCar(null);

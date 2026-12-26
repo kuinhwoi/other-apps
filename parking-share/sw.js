@@ -1,9 +1,9 @@
 // Keeps the app openable underground: app files from cache, Firestore traffic untouched.
-const CACHE = 'ps-v8';
+const CACHE = 'ps-v9';
 const SHELL = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest',
   'js/app.js', 'js/model.js', 'js/image.js', 'js/geo.js',
-  'js/store.js', 'js/store-demo.js', 'js/store-firebase.js', 'js/config.js', 'js/retry.js', 'js/car-icon.js', 'js/address.js',
+  'js/store.js', 'js/store-demo.js', 'js/store-firebase.js', 'js/config.js', 'js/retry.js', 'js/car-icon.js', 'js/address.js', 'js/walk.js',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-512-maskable.png',
 ];
 const SDK_HOST = 'https://www.gstatic.com/firebasejs/';

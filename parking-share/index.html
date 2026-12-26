@@ -105,6 +105,18 @@
     <div id="settings-body"></div>
   </dialog>
 
+  <!-- 걸어가는 길 -->
+  <dialog id="walk" class="sheet" aria-labelledby="walk-title">
+    <div class="stale-body">
+      <div class="sheet-grip" aria-hidden="true"></div>
+      <h2 id="walk-title" class="sheet-title" tabindex="-1" autofocus></h2>
+      <p class="walk-msg">걸어가는 길을 어느 지도로 볼까요?</p>
+      <div id="walk-links" class="stack"></div>
+      <p class="walk-note">휴대폰에 깔려 있는 지도 앱을 골라 주세요.</p>
+      <div class="stack"><button type="button" class="btn secondary block" id="walk-close">닫기</button></div>
+    </div>
+  </dialog>
+
   <!-- 이틀 지난 기록 -->
   <dialog id="stale" class="sheet" aria-labelledby="stale-title">
     <div class="stale-body">
