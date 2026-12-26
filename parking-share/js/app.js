@@ -63,7 +63,7 @@ function persistHousehold() {
 }
 
 const shareUrl = () => `${location.origin}${location.pathname}#h=${household}`;
-const WALK_ICON = '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M13.5 5.5c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zM9.8 8.9 7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3C14.8 12 16.8 13 19 13v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1L6 8.3V13h2V9.6l1.8-.7"/></svg>';
+const WALK_ICON = '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M13.5 5.5c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zM9.8 8.9 7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3C14.8 12 16.8 13 19 13v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1L6 8.3V13h2V9.6l1.8-.7"/></svg>';
 const mapsUrl = (g) => `https://maps.google.com/?q=${g.lat},${g.lng}`;
 
 // ---------- screens ----------
@@ -199,16 +199,14 @@ view.addEventListener('click', (ev) => {
 });
 
 // ---------- walk to the car ----------
-const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent)
-  || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 let walkOpenId = 0;
 
 function openWalk(car) {
   const id = ++walkOpenId;
   const geo = car.latest.geo;
-  const links = (from) => walkLinks(geo, { name: `${car.name} 주차 위치`, page: location.href, from, ios: IS_IOS });
+  const links = (from) => walkLinks(geo, { name: `${car.name} 주차 위치`, page: location.href, from });
   $('#walk-links').innerHTML = links(null)
-    .map((l) => `<a class="btn secondary block" data-map="${l.id}" href="${esc(l.url)}">${l.label}</a>`)
+    .map((l) => `<a class="btn secondary block" data-map="${l.id}" href="${esc(l.url)}"${l.url.startsWith('https:') ? ' target="_blank" rel="noopener"' : ''}>${l.label}</a>`)
     .join('');
   $('#walk-title').innerHTML = `<span class="car-ico">${carSvg(car.icon, 44)}</span> ${esc(car.name)}`;
   $('#walk').showModal();

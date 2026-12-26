@@ -1,5 +1,5 @@
 // Keeps the app openable underground: app files from cache, Firestore traffic untouched.
-const CACHE = 'ps-v9';
+const CACHE = 'ps-v10';
 const SHELL = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest',
   'js/app.js', 'js/model.js', 'js/image.js', 'js/geo.js',

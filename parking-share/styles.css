@@ -222,9 +222,11 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
 
 /* Record over two days old */
 .walk-btn {
-  flex: none; width: 46px; height: 46px; margin: -6px 0 2px; padding: 0; border: 0; border-radius: 14px;
+  position: relative; flex: none; width: 31px; height: 31px; margin: 0; padding: 0; border: 0; border-radius: 10px;
   background: var(--chip); color: var(--blue); display: grid; place-items: center; cursor: pointer;
 }
+/* Small to look at, still 45px to tap. */
+.walk-btn::after { content: ''; position: absolute; inset: -7px; }
 .walk-btn:active { background: var(--line); }
 .card-head h2 { flex: 1; min-width: 0; }
 .walk-msg { margin: 0 0 12px; font-size: 16px; font-weight: 600; }

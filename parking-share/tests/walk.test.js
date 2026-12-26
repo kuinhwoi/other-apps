@@ -16,7 +16,7 @@ test('Naver opens a walking route from the current location to the named car', (
 });
 
 test('the household code never reaches a map app', () => {
-  for (const l of walkLinks(car, { name: '차', page, ios: true })) assert.doesNotMatch(l.url, /SECRET/);
+  for (const l of walkLinks(car, { name: '차', page })) assert.doesNotMatch(l.url, /SECRET/);
 });
 
 test('names use %20, since map apps show + as a plus sign', () => {
@@ -29,7 +29,8 @@ test('Kakao walks from here when the position is known', () => {
     'kakaomap://route?sp=37.1,127.2&ep=37.325,127.108&by=foot');
 });
 
-test('Apple Maps is offered on iPhone only', () => {
-  assert.equal(by(walkLinks(car, { name: '차', page }), 'apple'), undefined);
-  assert.equal(by(walkLinks(car, { name: '차', page, ios: true }), 'apple'), 'https://maps.apple.com/?daddr=37.325,127.108&dirflg=w');
+test('Google shows the car\'s spot, since it has no walking routes in Korea yet', () => {
+  const list = walkLinks(car, { name: '차', page });
+  assert.deepEqual(list.map((l) => l.id), ['naver', 'kakao', 'google']);
+  assert.equal(by(list, 'google'), 'https://www.google.com/maps/search/?api=1&query=37.325%2C127.108');
 });
